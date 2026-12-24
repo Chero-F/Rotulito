@@ -31,7 +31,9 @@ async function mp(env, ruta, cuerpo) {
 // ---------- compra ----------
 async function comprar(req, env) {
   const d = await leer(req);
-  if (env.VENTAS !== "si" || !env.MP_TOKEN) return r(503, { ok: false, motivo: "cerrado" });
+  const prueba = !!env.CODIGO_PRUEBA && d.prueba === env.CODIGO_PRUEBA; // compra real antes de abrir, entrando con ?prueba=...
+  if (env.VENTAS !== "si" && !prueba) return r(503, { ok: false, motivo: "cerrado" });
+  if (!env.MP_TOKEN) return r(503, { ok: false, motivo: prueba ? "sin-clave" : "cerrado" });
   const datos = {
     nombre: t(d.nombre, 28), apellido: t(d.apellido, 32), grado: t(d.grado, 14), escuela: t(d.escuela, 56),
     letra: uno(d.letra, ["cur", "may", "imp"]), diseno: uno(d.diseno, DISENOS), papel: uno(d.papel, PAPELES),

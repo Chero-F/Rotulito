@@ -99,9 +99,10 @@ async function pagar() {
   const b = $('aPagar'), e = $('estado'); b.disabled = true; b.textContent = 'Abriendo Mercado Pago'; e.textContent = '';
   try {
     const { nombre, apellido, grado, escuela, letra, diseno, papel, materias } = st;
-    const x = await fetch('/api/compra', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre, apellido, grado, escuela, letra, diseno, papel, materias }) }), o = await x.json();
+    const x = await fetch('/api/compra', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre, apellido, grado, escuela, letra, diseno, papel, materias, prueba: new URLSearchParams(location.search).get('prueba') || undefined }) }), o = await x.json();
     if (o.ok) { location.href = o.url; return; }
     if (o.motivo === 'cerrado') return cerrado();
+    if (o.motivo === 'sin-clave') { e.textContent = 'Prueba: falta cargar la clave de Mercado Pago en Cloudflare.'; b.disabled = false; b.textContent = 'Está bien, ir a pagar'; return; }
     throw 0;
   } catch { e.textContent = 'No se pudo abrir el pago. Revisá la conexión y probá de nuevo: no se cobró nada.'; b.disabled = false; b.textContent = 'Está bien, ir a pagar'; }
 }

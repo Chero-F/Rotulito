@@ -7,6 +7,7 @@
   // Al abrir: "routes": [{ "pattern": "rotulito.com.ar", "custom_domain": true }]
   "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash", "run_worker_first": ["/api/*"] },
   // VENTAS "no": la página se ve entera, pero no cobra. El token de Mercado Pago (MP_TOKEN) se carga como secreto en Cloudflare, nunca acá.
-  "vars": { "VENTAS": "no", "PRECIO": "2900" },
+  // CODIGO_PRUEBA permite una compra real antes de abrir, entrando con /?prueba=CODIGO. Sacarlo al abrir la venta.
+  "vars": { "VENTAS": "no", "PRECIO": "2900", "CODIGO_PRUEBA": "NDG0TTnQb_14" },
   "d1_databases": [{ "binding": "DB", "database_name": "rotulito", "database_id": "0214c7fe-e6e8-4c9b-9338-3ffed0968895", "migrations_dir": "migrations" }]
 }
