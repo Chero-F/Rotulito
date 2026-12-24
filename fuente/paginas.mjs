@@ -1,6 +1,5 @@
-import { VENDEDOR, VENTAS } from './datos.mjs';
+import { VENDEDOR } from './datos.mjs';
 const v = VENDEDOR;
-const quien = VENTAS ? `${v.nombre}, CUIT ${v.cuit}, con domicilio en ${v.domicilio}.` : 'Los datos de quien vende se publican al abrir la venta.';
 const mail = `<a href="mailto:${v.mail}">${v.mail}</a>`;
 export const formPedido = tipo => `<div><form id="fpedido" data-tipo="${tipo}" autocomplete="off" novalidate>
       <fieldset><legend>¿Qué necesitás?</legend><div class="fila" id="ptipos"></div></fieldset>
@@ -84,7 +83,6 @@ export const PAGINAS = [
   desc: 'Cómo escribirnos por un error en el nombre, un pago o un reclamo.',
   h1: 'Escribinos', intro: `A ${mail}. Contestamos por mail, en días hábiles.`,
   cuerpo: `<h2>Para resolverlo más rápido</h2><ul><li><b>Error en el nombre:</b> mandanos el link de tu kit y cómo tiene que quedar. Lo corregimos sin cargo.</li><li><b>Perdiste el link:</b> decinos el mail que usaste en Mercado Pago y la fecha de la compra.</li><li><b>Pagaste y no aparece:</b> mandanos el comprobante de Mercado Pago.</li><li><b>Querés cancelar:</b> usá el <a href="/arrepentimiento/">botón de arrepentimiento</a>.</li></ul>
-<p>Los datos de quien vende están en los <a href="/terminos/#vende">términos</a> y se muestran antes de pagar.</p>
 <p>¿Querés otro dibujo o kits para toda la sala? <a href="/#pedidos">Hacé un pedido</a>.</p>` },
 
 { ruta: '/arrepentimiento/', titulo: 'Botón de arrepentimiento', script: 'arrepentimiento.js',
@@ -105,7 +103,7 @@ export const PAGINAS = [
 { ruta: '/terminos/', sinIndexar: 1, titulo: 'Términos y condiciones',
   desc: 'Condiciones de compra de los kits de etiquetas para imprimir.',
   h1: 'Términos y condiciones', intro: 'Son las condiciones para comprar un kit. Están escritas para que se entiendan; si algo no queda claro, escribinos antes de pagar.',
-  cuerpo: `<h2 id="vende">Quién vende</h2><p>${quien} Contacto: ${mail}.</p>
+  cuerpo: `<h2>Contacto</h2><p>Rotulito, ${mail}. Los datos de quien vende se muestran antes de pagar.</p>
 <h2>Qué comprás</h2><p>Un archivo PDF en tamaño A4, armado con los datos y el dibujo que elegís. No se envía nada impreso.</p>
 <h2>Precio y pago</h2><p>El precio es el que ves en la página al comprar, en pesos y final. Se paga una sola vez con Mercado Pago. No hay abonos ni renovaciones.</p>
 <h2>Entrega</h2><p>Cuando Mercado Pago confirma el pago, el kit aparece en un link propio. Podés volver a bajarlo durante 12 meses. Si el medio de pago tarda en acreditarse, el kit aparece cuando se acredita.</p>
@@ -121,7 +119,7 @@ export const PAGINAS = [
   cuerpo: `<h2>Qué guardamos</h2><ul><li><b>Mientras armás el kit:</b> nada. Lo que escribís queda en tu dispositivo.</li><li><b>Cuando vas a pagar:</b> nombre, apellido, grado, escuela y diseño, para poder entregarte el archivo.</li><li><b>Cuando pagás:</b> el número de operación y el mail que informa Mercado Pago. No vemos tu tarjeta.</li><li><b>Si hacés un pedido o nos escribís:</b> lo que nos contás y tu contacto.</li></ul>
 <h2>Quiénes intervienen</h2><p>El sitio y la base de datos están en Cloudflare, que puede guardar información fuera de la Argentina. Los pagos los procesa Mercado Pago, al que no le pasamos el nombre del chico.</p>
 <h2>Por cuánto tiempo</h2><p>Los datos del kit, 12 meses desde la compra, que es lo que dura el link. Los de facturación, el plazo que pide la ley.</p>
-<h2>Tus derechos</h2><p>Podés pedir ver, corregir o borrar tus datos escribiendo a ${mail}. Dar los datos es voluntario, pero sin el nombre no podemos armar el kit. El responsable de los datos es quien vende: su nombre y domicilio están en los <a href="/terminos/#vende">términos</a>.</p>
+<h2>Tus derechos</h2><p>Podés pedir ver, corregir o borrar tus datos escribiendo a ${mail}. Dar los datos es voluntario, pero sin el nombre no podemos armar el kit. El responsable de los datos es quien vende: su nombre y domicilio se muestran antes de pagar.</p>
 <p>La Agencia de Acceso a la Información Pública, en su carácter de Órgano de Control de la Ley N.º 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.</p>
 <h2>Cookies</h2><p>No usamos cookies de publicidad ni de seguimiento. El navegador recuerda el último kit que armaste, solo en tu dispositivo.</p>` },
 
