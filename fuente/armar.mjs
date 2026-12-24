@@ -7,8 +7,8 @@ import * as D from './datos.mjs';
 import { PAGINAS, formPedido } from './paginas.mjs';
 const F = dirname(fileURLToPath(import.meta.url)), P = join(F, '../public');
 const v = D.VENDEDOR;
-if (D.VENTAS && !(v.nombre && v.cuit && v.domicilio)) throw new Error('No se puede abrir la venta sin nombre, CUIT y domicilio de quien vende (fuente/datos.mjs).');
-if (D.VENTAS !== /"VENTAS":\s*"si"/.test(leer(join(F, '../wrangler.jsonc'), 'utf8'))) throw new Error('VENTAS no coincide entre datos.mjs y wrangler.jsonc.');
+if (D.VENTAS && !process.env.MUESTRA && !(v.nombre && v.cuit && v.domicilio && v.dataFiscal)) throw new Error('No se puede abrir la venta sin nombre, CUIT, domicilio y Data Fiscal de quien vende (fuente/datos.mjs).');
+if (process.env.MUESTRA !== 'si' && D.VENTAS !== /"VENTAS":\s*"si"/.test(leer(join(F, '../wrangler.jsonc'), 'utf8'))) throw new Error('VENTAS no coincide entre datos.mjs y wrangler.jsonc.');
 if (D.PRECIO.replace(/\D/g, '') !== leer(join(F, '../wrangler.jsonc'), 'utf8').match(/"PRECIO":\s*"(\d+)"/)[1]) throw new Error('El precio no coincide entre datos.mjs y wrangler.jsonc.');
 
 rmSync(P, { recursive: true, force: true }); mkdirSync(join(P, 'js'), { recursive: true });
@@ -16,7 +16,7 @@ cpSync(join(F, 'letras'), join(P, 'letras'), { recursive: true }); if (existsSyn
 const poner = (r, s) => { const a = join(P, r); mkdirSync(dirname(a), { recursive: true }); writeFileSync(a, s); };
 const ver = {}; // cada archivo lleva su huella en la dirección, así un cambio se ve enseguida
 const huella = s => createHash('sha256').update(s).digest('hex').slice(0, 8);
-for (const f of readdirSync(join(F, 'js'))) { let s = leer(join(F, 'js', f), 'utf8'); if (f === 'app.js') s = s.replace(/const PRECIO = '[^']*'/, `const PRECIO = '${D.PRECIO}'`); poner('js/' + f, s); ver[f] = huella(s); }
+for (const f of readdirSync(join(F, 'js'))) { let s = leer(join(F, 'js', f), 'utf8'); if (f === 'app.js') s = s.replace(/const PRECIO = '[^']*'/, `const PRECIO = '${D.PRECIO}', VENDE = ${JSON.stringify(D.VENTAS ? `Vende ${v.nombre}, CUIT ${v.cuit}, ${v.domicilio}.` : '')}`); poner('js/' + f, s); ver[f] = huella(s); }
 const css = leer(join(F, 'estilo.css'), 'utf8'); poner('estilo.css', css);
 const ARANA = leer(join(F, 'js/arana.js'), 'utf8').match(/const ARANA='([^']+)'/)[1];
 poner('arana.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="600" height="600" fill="none" stroke-linecap="round"><path d="${ARANA}" transform="translate(.7 .7)" stroke="#140A28" stroke-opacity=".17"/><path d="${ARANA}" stroke="#fff" stroke-opacity=".15" stroke-width=".8"/></svg>`);
@@ -32,7 +32,7 @@ const pie = `<footer class="band arana"><div class="in"><a class="logo" href="/"
 </div></div></footer>`;
 const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 const plano = h => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
-function pagina({ ruta, titulo, desc, cuerpo, scripts = '', datos = '', oculta, lisa = 1 }) {
+function pagina({ ruta, titulo, desc, cuerpo, scripts = '', datos = '', oculta, sinIndexar, lisa = 1 }) {
   const url = D.SITIO + ruta;
   poner(ruta.endsWith('.html') ? ruta.slice(1) : ruta.slice(1) + 'index.html', `<!DOCTYPE html>
 <html lang="es-AR">
@@ -41,7 +41,7 @@ function pagina({ ruta, titulo, desc, cuerpo, scripts = '', datos = '', oculta, 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${titulo}${ruta === '/' ? '' : ' | Rotulito'}</title>
 <meta name="description" content="${desc}">
-${oculta ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">
+${oculta || sinIndexar ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="es_AR"><meta property="og:site_name" content="Rotulito">
 <meta property="og:title" content="${titulo}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}">
 <meta property="og:image" content="${D.SITIO}/img/portada.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`}
@@ -85,7 +85,7 @@ ${pie}`;
   pagina({ ...p, cuerpo, scripts: p.kit ? js('arana.js', 'fonts.js', 'art.js', 'kit.js', 'mi-kit.js') : p.pedido ? js('pedidos.js') : p.script ? js(p.script) : '',
     datos: p.guia ? ld({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Article', headline: p.h1, description: p.desc, datePublished: D.FECHA, dateModified: D.FECHA, inLanguage: 'es-AR', mainEntityOfPage: url, image: D.SITIO + '/img/portada.jpg', author: { '@type': 'Organization', name: 'Rotulito', url: D.SITIO + '/' }, publisher: { '@type': 'Organization', name: 'Rotulito', url: D.SITIO + '/' } }, { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Inicio', item: D.SITIO + '/' }, { '@type': 'ListItem', position: 2, name: p.h1, item: url }] }] }) : '' });
 }
-const visibles = ['/', ...PAGINAS.filter(p => !p.oculta).map(p => p.ruta)];
+const visibles = ['/', ...PAGINAS.filter(p => !p.oculta && !p.sinIndexar).map(p => p.ruta)];
 poner('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${visibles.map(u => `<url><loc>${D.SITIO}${u}</loc><lastmod>${D.FECHA}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 poner('robots.txt', `User-agent: *\nDisallow: /api/\n\nSitemap: ${D.SITIO}/sitemap.xml\n`);
 poner('_headers', `/*

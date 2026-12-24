@@ -1,6 +1,6 @@
 {
 const $ = i => document.getElementById(i), esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const PRECIO = '$2.900', EJ = { nombre: 'Valentina', apellido: 'Gómez', grado: '3.º B', escuela: 'Escuela Manuel Belgrano' };
+const PRECIO = '$2.900', VENDE = "", EJ = { nombre: 'Valentina', apellido: 'Gómez', grado: '3.º B', escuela: 'Escuela Manuel Belgrano' };
 const FAM = { may: 'Grandstander,sans-serif', imp: 'Andika,sans-serif', cur: '"Playwrite AR",cursive' };
 const CRUZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path d="M5 5L19 19M19 5L5 19"/></svg>';
 let st = { nombre: '', apellido: '', grado: '', escuela: '', letra: 'cur', diseno: 'capibara', papel: '', nivel: 'primaria', materias: NIVELES.primaria.m.slice(), propias: [] };
@@ -92,7 +92,7 @@ function pedir() {
     <div class="control">${aSVG(kit, kit.sim.cua, '0 0 92 62', 'role="img" aria-label="Etiqueta terminada"')}</div>
     <p>Así se imprime en todas las hojas. Mirá las tildes, el grado y la escuela.</p>
     <div class="fila"><button class="btn claro" type="button" data-cerrar>Corregir</button><button class="btn" type="button" id="aPagar">Está bien, ir a pagar</button></div>
-    <p id="estado" role="status"></p><p class="chica">${PRECIO}, un solo pago con Mercado Pago. Al pagar aceptás los <a href="/terminos/">términos</a>.</p>`;
+    <p id="estado" role="status"></p><p class="chica">${PRECIO}, un solo pago con Mercado Pago. Al pagar aceptás los <a href="/terminos/">términos</a>.${VENDE ? '<br>' + esc(VENDE) : ''}</p>`;
   if (!$('pedido').open) $('pedido').showModal();
 }
 async function pagar() {
