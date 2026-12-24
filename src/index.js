@@ -33,6 +33,7 @@ function avisar(env, asunto, renglones, contacto) {
   if (!env.CORREO) return;
   const responder = /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(contacto || "") ? { replyTo: contacto } : {};
   env.despues(env.CORREO.send({ from: { email: "avisos@rotulito.com.ar", name: "Rotulito" }, to: env.AVISOS, subject: asunto, text: renglones.filter(Boolean).join("\n"), ...responder })
+    .then((x) => console.log("Aviso enviado:", x?.messageId))
     .catch((e) => console.error("No salió el aviso:", e.code || "", e.message)));
 }
 
