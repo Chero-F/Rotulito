@@ -1,6 +1,6 @@
 {
 const $ = i => document.getElementById(i), esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const PRECIO = '$2.900', VENDE = false, EJ = { nombre: 'Valentina', apellido: 'Gómez', grado: '3.º B', escuela: 'Escuela Manuel Belgrano' };
+const PRECIO = '$2.900', VENDE = true, EJ = { nombre: 'Valentina', apellido: 'Gómez', grado: '3.º B', escuela: 'Escuela Manuel Belgrano' };
 const FAM = { may: 'Grandstander,sans-serif', imp: 'Andika,sans-serif', cur: '"Playwrite AR",cursive' };
 const CRUZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path d="M5 5L19 19M19 5L5 19"/></svg>';
 let st = { nombre: '', apellido: '', grado: '', escuela: '', letra: 'cur', diseno: 'capibara', papel: '', nivel: 'primaria', materias: NIVELES.primaria.m.slice(), propias: [] };
