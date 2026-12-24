@@ -64,12 +64,12 @@ const pieLiso = pie.replace('<!--DATAFISCAL-->', '');
 let ini = leer(join(F, 'inicio.html'), 'utf8').replace('<!--CABEZA-->', cabeza).replace('<!--PIE-->', pie.replace('<!--DATAFISCAL-->', D.VENTAS ? `<a class="fiscal" href="${v.dataFiscal}" target="_F960AFIPInfo" rel="noopener"><img src="https://www.afip.gob.ar/images/f960/DATAWEB.jpg" width="60" height="82" alt="Data Fiscal" loading="lazy"></a>` : '')).replace('<!--PEDIDO-->', formPedido('dibujo')).replaceAll('{{PRECIO}}', D.PRECIO)
   .replace('{{SIN_IMPUESTOS}}', (D.SIN_IMPUESTOS ? `<p class="chica">Precio sin impuestos nacionales: ${D.SIN_IMPUESTOS}</p>` : ''));
 const faq = [...ini.matchAll(/<summary>(.*?)<\/summary><p>(.*?)<\/p>/gs)].map(m => ({ '@type': 'Question', name: plano(m[1]), acceptedAnswer: { '@type': 'Answer', text: plano(m[2]) } }));
-pagina({ ruta: '/', lisa: 0, titulo: 'Etiquetas escolares con nombre para imprimir | Rotulito', desc: `Armá las etiquetas escolares con su nombre y bajalas en PDF: 173 etiquetas, carátulas y horario en A4. Elegís dibujo, color y letra, y las ves antes de pagar. ${D.PRECIO}.`, cuerpo: ini,
+pagina({ ruta: '/', lisa: 0, titulo: 'Etiquetas escolares con nombre para imprimir | Rotulito', desc: `Armá las etiquetas escolares con su nombre y bajalas en PDF: más de 150 etiquetas, carátulas y horario. Elegís dibujo, letra y tamaño de cuaderno. ${D.PRECIO}.`, cuerpo: ini,
   scripts: js('arana.js', 'fonts.js', 'art.js', 'kit.js', 'app.js', 'pedidos.js'),
   datos: ld({ '@context': 'https://schema.org', '@graph': [
     { '@type': 'Organization', '@id': D.SITIO + '/#org', name: 'Rotulito', url: D.SITIO + '/', logo: D.SITIO + '/img/icono-180.png', email: v.mail },
     { '@type': 'WebSite', name: 'Rotulito', url: D.SITIO + '/', inLanguage: 'es-AR', publisher: { '@id': D.SITIO + '/#org' } },
-    { '@type': 'Product', name: 'Kit de etiquetas escolares con nombre para imprimir', image: D.SITIO + '/img/portada.jpg', description: 'PDF en A4 con 173 etiquetas para cuadernos, útiles y lápices, carátulas por materia, horario y una hoja para pintar, con el nombre del chico.', brand: { '@type': 'Brand', name: 'Rotulito' },
+    { '@type': 'Product', name: 'Kit de etiquetas escolares con nombre para imprimir', image: D.SITIO + '/img/portada.jpg', description: 'PDF con más de 150 etiquetas para cuadernos, útiles y lápices, carátulas por materia, horario y una hoja para pintar, con el nombre del chico.', brand: { '@type': 'Brand', name: 'Rotulito' },
       offers: { '@type': 'Offer', price: D.PRECIO.replace(/\D/g, ''), priceCurrency: 'ARS', url: D.SITIO + '/', availability: D.VENTAS ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder' } },
     { '@type': 'FAQPage', mainEntity: faq }] }) });
 

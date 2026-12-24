@@ -18,7 +18,7 @@ export const PAGINAS = [
 { ruta: '/como-imprimir/', titulo: 'Cómo imprimir etiquetas escolares en A4 sin que salgan chicas', guia: 1,
   desc: 'Tamaño real, papel adhesivo o común y qué pedir en la librería: cómo imprimir etiquetas escolares en PDF para que salgan de la medida justa.',
   h1: 'Cómo imprimir las etiquetas sin que salgan chicas',
-  intro: 'Imprimí en hoja A4, a color y en <b>tamaño real, 100&nbsp;%</b>. El error más común es dejar puesto "Ajustar a la página", que las achica. Para controlarlo, medí la línea del pie de la hoja: tiene que dar 5&nbsp;cm.',
+  intro: 'Imprimí a color, en la hoja que elegiste al armar el kit y en <b>tamaño real, 100&nbsp;%</b>. El error más común es dejar puesto "Ajustar a la página", que las achica. Para controlarlo, medí la línea del pie de la hoja: tiene que dar 5&nbsp;cm.',
   cuerpo: `
 <img class="ancha" src="/img/utiles.webp" width="1040" height="524" alt="Cuadernos, lápices, una botella y una vianda con las etiquetas puestas" loading="lazy">
 <h2>Desde la computadora</h2>
@@ -26,7 +26,14 @@ export const PAGINAS = [
 <p>Antes de usar el papel adhesivo, probá una hoja en papel común y medí la línea.</p>
 <h2>En la librería</h2>
 <p>Mandales el PDF por WhatsApp como documento, no como foto, con un mensaje así:</p>
-<blockquote>Hola, necesito imprimir este PDF a color, en A4 y tamaño real, sin ajustar. Las cinco primeras hojas en papel adhesivo y el resto en papel común.</blockquote>
+<blockquote>Hola, necesito imprimir este PDF a color y en tamaño real, sin ajustar. Las hojas de etiquetas en papel adhesivo y el resto en papel común.</blockquote>
+<p>¿Te ofrecen el adhesivo en otro tamaño? Abrí tu link, cambiá la hoja y bajá el PDF de nuevo, sin pagar otra vez.</p>
+<h2>Qué medida elegir</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Carpeta o cuaderno</th><th>Etiqueta</th><th>Carátula</th></tr></thead><tbody>
+<tr><td>Chico, 16 × 21 cm</td><td>7,5 × 5,1 cm</td><td>Dos por hoja; se recortan por el borde del dibujo</td></tr>
+<tr><td>N.º 3 o ABC, 19 × 24 cm</td><td>9,2 × 6,2 cm</td><td>19 × 24 cm, con línea de corte y margen para los agujeros</td></tr>
+<tr><td>A4, 21 × 29,7 cm</td><td>11,5 × 7,8 cm</td><td>La hoja entera</td></tr></tbody></table></div>
+<p>La hoja para imprimir puede ser A4, carta, oficio o A3. En A3 salen dos hojas A4 juntas. Las etiquetas para útiles, lápices y botella miden siempre lo mismo.</p>
 <h2>Qué papel conviene</h2>
 <div class="scroll"><table class="stack"><thead><tr><th>Papel</th><th>Cómo queda</th><th>Para qué</th></tr></thead><tbody>
 <tr><td>Adhesivo mate (obra)</td><td>Se puede escribir encima con lapicera</td><td>Cuadernos y carpetas</td></tr>
@@ -50,11 +57,11 @@ export const PAGINAS = [
 <div><h3>Secundaria</h3><ul><li>Carpetas y separadores</li><li>Libros</li><li>Calculadora</li><li>Regla y escuadra</li><li>Compás</li><li>Bolso de Educación Física</li></ul></div></div>
 <h2>Qué etiqueta va en cada cosa</h2>
 <div class="scroll"><table class="stack"><thead><tr><th>Cosa</th><th>Etiqueta</th><th>Vienen en el kit</th></tr></thead><tbody>
-<tr><td>Cuaderno o carpeta</td><td>92 × 62 mm, con grado y escuela</td><td>8</td></tr>
-<tr><td>Cuaderno de una materia</td><td>92 × 40 mm, con la materia escrita</td><td>12</td></tr>
-<tr><td>Regla, tijera, plasticola, cartuchera</td><td>45 × 19 mm</td><td>48</td></tr>
-<tr><td>Lápiz, marcador, pincel</td><td>Tirita de 60 × 8 mm</td><td>81</td></tr>
-<tr><td>Botella, vaso, vianda</td><td>Redonda de 40 mm</td><td>24</td></tr></tbody></table></div>
+<tr><td>Cuaderno o carpeta</td><td>De 7,5 a 11,5 cm de ancho según el cuaderno, con grado y escuela</td><td>8 o más</td></tr>
+<tr><td>Cuaderno de una materia</td><td>Mismo ancho, más baja, con la materia escrita</td><td>Una por materia o más</td></tr>
+<tr><td>Regla, tijera, plasticola, cartuchera</td><td>4,5 × 1,9 cm</td><td>44 o más</td></tr>
+<tr><td>Lápiz, marcador, pincel</td><td>Tirita de 6 × 0,8 cm</td><td>78 o más</td></tr>
+<tr><td>Botella, vaso, vianda</td><td>Redonda de 4 cm</td><td>20 o más</td></tr></tbody></table></div>
 <h2>Lo que no va con papel</h2>
 <p>La ropa. Las etiquetas de papel no aguantan el lavado: para el delantal, la campera y la muda usá marcador para tela o cinta bordada. Lo que se guarda en una bolsa, como la muda, se puede rotular en la bolsa.</p>
 <h2>Qué escribir</h2>
@@ -77,7 +84,7 @@ export const PAGINAS = [
   desc: 'Mandá la lista de nombres y armamos un kit de etiquetas para cada chico de la sala o el grado, listo para imprimir.',
   h1: 'Etiquetas para toda la sala, con una sola lista',
   intro: 'Pegá los nombres, uno por renglón, y armamos el kit de cada chico: todos con el mismo dibujo o cada uno con el suyo. Sirve para maestras, para el que junta la plata del grado y para la cooperadora.',
-  cuerpo: `<ul class="puntos"><li><b>Te mandamos una muestra</b> con dos o tres nombres y el precio según la cantidad.</li><li><b>Cuando la aprobás, pagás</b> con Mercado Pago, en un solo pago.</li><li><b>Recibís los archivos</b> ordenados por chico, listos para imprimir en A4.</li></ul><img class="ancha" src="/img/utiles.webp" width="1040" height="524" alt="Cuadernos, lápices, una botella y una vianda con las etiquetas puestas" loading="lazy">` },
+  cuerpo: `<ul class="puntos"><li><b>Te mandamos una muestra</b> con dos o tres nombres y el precio según la cantidad.</li><li><b>Cuando la aprobás, pagás</b> con Mercado Pago, en un solo pago.</li><li><b>Recibís los archivos</b> ordenados por chico, listos para imprimir.</li></ul><img class="ancha" src="/img/utiles.webp" width="1040" height="524" alt="Cuadernos, lápices, una botella y una vianda con las etiquetas puestas" loading="lazy">` },
 
 { ruta: '/contacto/', titulo: 'Contacto y reclamos',
   desc: 'Cómo escribirnos por un error en el nombre, un pago o un reclamo.',
@@ -104,7 +111,7 @@ export const PAGINAS = [
   desc: 'Condiciones de compra de los kits de etiquetas para imprimir.',
   h1: 'Términos y condiciones', intro: 'Son las condiciones para comprar un kit. Están escritas para que se entiendan; si algo no queda claro, escribinos antes de pagar.',
   cuerpo: `<h2>Contacto</h2><p>Rotulito, ${mail}. Los datos de quien vende se muestran antes de pagar.</p>
-<h2>Qué comprás</h2><p>Un archivo PDF en tamaño A4, armado con los datos y el dibujo que elegís. No se envía nada impreso.</p>
+<h2>Qué comprás</h2><p>Un archivo PDF en el tamaño de hoja que elegís, armado con tus datos y el dibujo elegido. Desde tu link podés cambiar la medida y bajarlo de nuevo. No se envía nada impreso.</p>
 <h2>Precio y pago</h2><p>El precio es el que ves en la página al comprar, en pesos y final. Se paga una sola vez con Mercado Pago. No hay abonos ni renovaciones.</p>
 <h2>Entrega</h2><p>Cuando Mercado Pago confirma el pago, el kit aparece en un link propio. Podés volver a bajarlo durante 12 meses. Si el medio de pago tarda en acreditarse, el kit aparece cuando se acredita.</p>
 <h2>Si hay un error</h2><p>Antes de pagar te mostramos cómo queda el nombre. Si igual hay un error, tuyo o nuestro, lo corregimos sin cargo durante esos 12 meses. No reemplazamos un nombre por el de otro chico.</p>

@@ -3,7 +3,7 @@ const $ = i => document.getElementById(i), esc = t => String(t).replace(/[&<>"']
 const PRECIO = '$2.900', EJ = { nombre: 'Valentina', apellido: 'Gómez', grado: '3.º B', escuela: 'Escuela Manuel Belgrano' };
 const FAM = { may: 'Grandstander,sans-serif', imp: 'Andika,sans-serif', cur: '"Playwrite AR",cursive' };
 const CRUZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"><path d="M5 5L19 19M19 5L5 19"/></svg>';
-let st = { nombre: '', apellido: '', grado: '', escuela: '', letra: 'cur', diseno: 'capibara', papel: '', nivel: 'primaria', materias: NIVELES.primaria.m.slice(), propias: [] };
+let st = { nombre: '', apellido: '', grado: '', escuela: '', letra: 'cur', diseno: 'capibara', papel: '', cuaderno: 'n3', hoja: 'a4', nivel: 'primaria', materias: NIVELES.primaria.m.slice(), propias: [] };
 let kit, visto = 0, espera;
 
 const dis = id => DISENOS.find(d => d.id === (id || st.diseno)), papelDe = d => PAPELES.find(p => p.id === d.papel), papel = () => PAPELES.find(p => p.id === st.papel) || papelDe(dis());
@@ -31,6 +31,7 @@ function marcas() {
   document.querySelectorAll('#dibus [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.diseno));
   document.querySelectorAll('#papeles button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === papel().id));
   document.querySelectorAll('#niveles button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.nivel));
+  for (const [i, v] of [['cuadernos', st.cuaderno], ['pliegos', st.hoja]]) document.querySelectorAll(`#${i} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
   $('eti').dataset.l = st.letra; document.documentElement.style.setProperty('--letra', FAM[st.letra]);
 }
 function materias() {
@@ -40,17 +41,18 @@ function materias() {
 }
 function hojas() {
   kit = armarKit(datos());
-  const c = kit.K.corto, car = kit.hojas.filter(h => h.id.startsWith('caratula')).length;
+  const c = kit.K.corto, q = kit.cuenta, car = q.caratulas;
   $('tkit').textContent = 'El kit de ' + c; $('bnom').textContent = 'Kit de ' + c;
-  $('skit').textContent = `${kit.hojas.length} hojas A4. ${listo() ? 'Tocá una para verla en grande.' : 'Es un ejemplo: escribí el nombre arriba y cambia todo.'}`;
+  $('skit').textContent = `${kit.hojas.length} hojas ${kit.pli.t}, para ${kit.cua.t}. ${listo() ? 'Tocá una para verla en grande.' : 'Es un ejemplo: escribí el nombre arriba y cambia todo.'}`;
   $('bsub').textContent = listo() ? PRECIO + ', un solo pago' : 'Escribí el nombre para seguir';
-  let pas = 0;
+  const visto = {}, caja = Math.min(...kit.hojas.map(h => h.W / h.H)); // las hojas repetidas y las carátulas se muestran una vez, como una pila
   $('hojas').innerHTML = kit.hojas.map((h, i) => {
-    const esC = h.id.startsWith('caratula'); if (esC && pas++) return '';
-    return `<button type="button" data-i="${i}"><span class="hoja${esC && car > 1 ? ' pila' : ''}"><span class="pap muestra">${hojaSVG(kit, h)}</span></span><b>${esC ? (car > 1 ? car + ' carátulas' : 'Carátula') : esc(h.n)}</b><small>${esC ? 'Una por materia, hoja A4' : esc(h.sub)}</small></button>`;
+    const esC = h.id.startsWith('caratula'), g = esC ? 'caratula' : h.id.replace(/-\d+$/, ''); if (visto[g]) return ''; visto[g] = 1;
+    const v = kit.hojas.filter(x => (esC ? x.id.startsWith('caratula') : x.id.replace(/-\d+$/, '') === g)).length;
+    return `<button type="button" data-i="${i}"><span class="hoja" style="aspect-ratio:${caja.toFixed(3)}"><span class="taco${v > 1 ? ' pila' : ''}"><span class="pap muestra">${hojaSVG(kit, h)}</span></span></span><b>${esC ? (car > 1 ? car + ' carátulas' : 'Carátula') : esc(h.n)}</b><small>${esC ? 'Una por materia. ' + esc(h.sub) : (v > 1 ? v + ' hojas. ' : '') + esc(h.sub)}</small></button>`;
   }).join('');
   $('escena').innerHTML = escena(kit);
-  $('incluye').innerHTML = [[8, 'etiquetas para cuadernos'], [12, 'etiquetas por materia'], [48, 'etiquetas para útiles'], [81, 'tiritas para lápices'], [24, 'redondas'], [car, car > 1 ? 'carátulas' : 'carátula'], [1, 'horario semanal'], [1, 'hoja para pintar']].map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('');
+  $('incluye').innerHTML = [[q.cuadernos, 'etiquetas para cuadernos'], [q.materias, 'etiquetas por materia'], [q.utiles, 'etiquetas para útiles'], [q.lapices, 'tiritas para lápices'], [q.redondas, 'redondas'], [car, car > 1 ? 'carátulas' : 'carátula'], [1, 'horario semanal'], [1, 'hoja para pintar']].map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('');
 }
 const guardar = () => { try { localStorage.setItem('rotulito', JSON.stringify(st)); } catch { } };
 function cambio(ya) { guardar(); clearTimeout(espera); espera = setTimeout(hojas, ya ? 0 : 220); }
@@ -93,6 +95,7 @@ function pedir() {
   $('paso').innerHTML = `${cerrarBtn}<h2 id="ptit">Revisá que esté bien escrito</h2>
     <div class="control">${aSVG(kit, kit.sim.cua, '0 0 92 62', 'role="img" aria-label="Etiqueta terminada"')}</div>
     <p>Así se imprime en todas las hojas. Mirá las tildes, el grado y la escuela.</p>
+    <p>Para ${kit.cua.t}, en hoja ${kit.pli.t}. La medida la podés cambiar después de comprar.</p>
     <div class="fila"><button class="btn claro" type="button" data-cerrar>Corregir</button><button class="btn" type="button" id="aPagar">${abierta() ? 'Está bien, ir a pagar' : 'Está bien, seguir'}</button></div>
     <p id="estado" role="status"></p><p class="chica">${abierta() ? `${PRECIO}, un solo pago con Mercado Pago. Al pagar aceptás los <a href="/terminos/">términos</a>.` : `Va a salir ${PRECIO}, en un solo pago. Todavía no estamos cobrando.`}</p>${VENDE ? `<details class="vende"><summary>Datos de quien vende</summary><p id="vendedor"></p></details>` : ''}`;
   $('paso').querySelector('.vende')?.addEventListener('toggle', vendedor, { once: true });
@@ -108,8 +111,8 @@ async function pagar() {
   if (!abierta()) return cerrado();
   const b = $('aPagar'), e = $('estado'); b.disabled = true; b.textContent = 'Abriendo Mercado Pago'; e.textContent = '';
   try {
-    const { nombre, apellido, grado, escuela, letra, diseno, papel, materias } = st;
-    const x = await fetch('/api/compra', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre, apellido, grado, escuela, letra, diseno, papel, materias, prueba: new URLSearchParams(location.search).get('prueba') || undefined }) }), o = await x.json();
+    const { nombre, apellido, grado, escuela, letra, diseno, papel, materias, cuaderno, hoja } = st;
+    const x = await fetch('/api/compra', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nombre, apellido, grado, escuela, letra, diseno, papel, materias, cuaderno, hoja, prueba: new URLSearchParams(location.search).get('prueba') || undefined }) }), o = await x.json();
     if (o.ok) { location.href = o.url; return; }
     if (o.motivo === 'cerrado') return cerrado();
     if (o.motivo === 'sin-clave') { e.textContent = 'Prueba: falta cargar la clave de Mercado Pago en Cloudflare.'; b.disabled = false; b.textContent = 'Está bien, ir a pagar'; return; }
@@ -138,6 +141,7 @@ function iniciar() {
   $('defs').innerHTML = defArana();
   $('letras').innerHTML = Object.entries({ may: 'MAMÁ', imp: 'Mamá', cur: 'Mamá' }).map(([k, t]) => `<button type="button" class="${k}" data-v="${k}"><b>${t}</b><small>${LETRAS[k].n[0] + LETRAS[k].n.slice(1).toLowerCase()}</small></button>`).join('');
   $('papeles').insertAdjacentHTML('beforeend', PAPELES.map(p => `<button type="button" data-v="${p.id}" style="--b:${p.c}" aria-label="${p.n}" title="${p.n}"></button>`).join(''));
+  $('cuadernos').innerHTML = medidasCuaderno(st.cuaderno); $('pliegos').innerHTML = medidasHoja(st.hoja);
   $('niveles').innerHTML = Object.entries(NIVELES).map(([k, v]) => `<button type="button" class="chip" data-v="${k}">${v.n}</button>`).join('');
   document.querySelectorAll('.cerrar').forEach(b => b.innerHTML = CRUZ);
   for (const i of ['nombre', 'apellido', 'grado', 'escuela']) { $(i).value = st[i]; $(i).addEventListener('input', e => { st[i] = e.target.value.replace(/\s+/g, ' '); cambio(); if (i === 'nombre') { dibujos(); if (!dis().art) personaje(); } }); }
@@ -148,6 +152,8 @@ $('eti').addEventListener('submit', e => e.preventDefault());
 $('letras').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.letra = b.dataset.v; marcas(); if (!dis().art) personaje(); cambio(); } });
 $('dibus').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.id === 'abrepeque' ? abrirPeque() : elegir(b.dataset.v); });
 $('papeles').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.papel = b.dataset.v; colores(); marcas(); if (!dis().art) personaje(); cambio(); } });
+$('cuadernos').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.cuaderno = b.dataset.v; marcas(); cambio(1); } });
+$('pliegos').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.hoja = b.dataset.v; marcas(); cambio(1); } });
 $('niveles').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.nivel = b.dataset.v; st.materias = [...NIVELES[st.nivel].m, ...st.propias]; $('grado').placeholder = NIVELES[st.nivel].g; EJ.grado = NIVELES[st.nivel].g; marcas(); materias(); cambio(1); } });
 const tope = () => { const t = st.materias.length >= 12; $('tope').hidden = !t; return t; };
 const sumar = () => { const v = limpia($('otra').value.replace(/\s+/g, ' ').trim()); if (!v) return $('otra').focus(); if (![...NIVELES[st.nivel].m, ...st.propias].includes(v)) { if (tope()) return; st.propias.push(v); st.materias.push(v); } materias(); cambio(1); $('otra').focus(); };

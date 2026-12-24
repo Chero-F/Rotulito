@@ -3,8 +3,9 @@ import PDF from "./pdf.txt";
 import { VENDEDOR as V } from "../fuente/datos.mjs";
 
 const API = "https://api.mercadopago.com"; // MP_API solo existe en las pruebas
-const DISENOS = ["capibara", "dino", "espacio", "unicornio", "hornero", "ajolote", "gato", "auto", "liso"];
-const PAPELES = ["", "azul", "celeste", "agua", "verde", "amarillo", "naranja", "rojo", "rosa", "violeta"];
+const DISENOS = ["capibara", "dino", "espacio", "unicornio", "hornero", "ajolote", "gato", "auto", "zorro", "conejo", "pinguino", "llama", "yaguarete", "tiburon", "robot", "bomberos", "liso"];
+const PAPELES = ["", "azul", "celeste", "agua", "verde", "amarillo", "naranja", "rojo", "rosa", "violeta", "negro"];
+const CUADERNOS = ["n3", "chico", "a4"], HOJAS = ["a4", "carta", "oficio", "a3"];
 const POR_DIA = { pedidos: 300, compras: 2000, arrepentimientos: 200 };
 const r = (status, o) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const t = (v, max) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f]/g, "").trim().slice(0, max);
@@ -46,7 +47,7 @@ async function comprar(req, env) {
   if (!env.MP_TOKEN) return r(503, { ok: false, motivo: prueba ? "sin-clave" : "cerrado" });
   const datos = {
     nombre: t(d.nombre, 28), apellido: t(d.apellido, 32), grado: t(d.grado, 14), escuela: t(d.escuela, 56),
-    letra: uno(d.letra, ["cur", "may", "imp"]), diseno: uno(d.diseno, DISENOS), papel: uno(d.papel, PAPELES),
+    letra: uno(d.letra, ["cur", "may", "imp"]), diseno: uno(d.diseno, DISENOS), papel: uno(d.papel, PAPELES), cuaderno: uno(d.cuaderno, CUADERNOS), hoja: uno(d.hoja, HOJAS),
     materias: (Array.isArray(d.materias) ? d.materias : []).slice(0, 12).map((m) => t(m, 26)).filter(Boolean),
   };
   if (!datos.nombre || !datos.materias.length) return r(400, { ok: false });

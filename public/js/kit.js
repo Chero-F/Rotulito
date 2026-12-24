@@ -74,7 +74,15 @@ function pie(K, titulo, W = 210, H = 297) {
   n.push(texto('txt', 'Si esta línea mide 5 cm, se imprimió bien', 64, y + 1, 2.7, g), texto('txt', titulo, W - 11, y + 1, 2.7, g, 1));
   return n;
 }
-const grilla = (cols, filas, w, h, gx, gy, x0, y0, id) => { const o = []; for (let j = 0; j < filas; j++) for (let i = 0; i < cols; i++) o.push({ g: [1, 0, 0, 1, x0 + i * (w + gx), y0 + j * (h + gy)], k: [{ use: typeof id === 'function' ? id(j * cols + i) : id }] }); return o; };
+// Reparte piezas de w × h (dibujadas a escala z) en una hoja de W × H. Van derechas, salvo que acostadas entren bastantes más.
+function acomodar(W, H, w, h, z = 1, gx = 4, gy = 4) {
+  const prueba = (a, b) => { const c = Math.floor((W - 18 + gx) / (a + gx)), f = Math.floor((H - 27 + gy) / (b + gy)); return { a, b, c, f, n: c * f, x0: (W - c * a - (c - 1) * gx) / 2 }; };
+  const der = prueba(w * z, h * z), aco = prueba(h * z, w * z), m = aco.n > der.n * 1.2 ? aco : der;
+  return { n: m.n, pone: ids => ids.map((id, i) => { const x = m.x0 + (i % m.c) * (m.a + gx), y = 13 + Math.floor(i / m.c) * (m.b + gy); return { g: m === aco ? [0, z, -z, 0, x + h * z, y] : [z, 0, 0, z, x, y], k: [{ use: id }] }; }) };
+}
+// Lleva un dibujo hecho para w × h a un lugar de W × H, centrado y sin deformarlo.
+const encajar = (k, w, h, x, y, W, H, tope = 9) => { const z = Math.min(W / w, H / h, tope); return { g: [z, 0, 0, z, x + (W - w * z) / 2, y + (H - h * z) / 2], k }; };
+const corte = (...ls) => { let d = ''; for (const [x1, y1, x2, y2] of ls) { const l = Math.hypot(x2 - x1, y2 - y1), u = (x2 - x1) / l, v = (y2 - y1) / l; for (let t = 0; t < l; t += 4) { const e = Math.min(t + 2.2, l); d += `M${(x1 + u * t).toFixed(2)},${(y1 + v * t).toFixed(2)}L${(x1 + u * e).toFixed(2)},${(y1 + v * e).toFixed(2)}`; } } return S(d, '#8A8597', 0.3); };
 
 // ---------- etiquetas ----------
 function etCuaderno(K) {
@@ -91,7 +99,7 @@ function etCuaderno(K) {
 }
 function etMateria(K, m) {
   const T = K.t, w = 92, h = 40, d = rr(0, 0, w, h, 5), n = [arana(T, d, 0, 0, w, h, 0.42)];
-  n.push({ clip: rr(0, 0, w, 27, 5), k: [bicho(K, 3, 27.4, 27, 'back')] }, { clip: d, k: [{ d: rr(0, 27, w, 14, 0), f: '#FFFFFF' }] }, { d, s: T.c, w: 0.7 }, bicho(K, 3, 27.4, 27, 'front'));
+  n.push({ clip: rr(0, 0, w, 27, 5), k: [bicho(K, 3.8, 27.4, 25.4, 'back')] }, { clip: d, k: [{ d: rr(0, 27, w, 14, 0), f: '#FFFFFF' }] }, { d, s: T.c, w: 0.7 }, bicho(K, 3.8, 27.4, 25.4, 'front'));
   n.push(...caja('txt', m, 34, 3.5, 54, 20, 10.5, T.on, 0));
   n.push(...caja(K.letra, K.completo, 34, 28.3, 42, 10, 6, T.ink, 0), ...caja('txt', K.grado, 77, 29, 12, 8.6, 4, T.txt, 1, { lin: 1 }));
   return n;
@@ -104,7 +112,7 @@ function etLapiz(K) {
 function etRedonda(K) {
   const T = K.t, d = 'M0,20A20,20 0 1 1 40,20A20,20 0 1 1 0,20Z', n = [arana(T, d, 0, 0, 40, 40, 0.36)];
   n.push({ clip: 'M0,-5L40,-5L40,27L0,27Z', k: [bicho(K, 7.5, 27.4, 25, 'back')] }, { clip: d, k: [{ d: rr(0, 27, 40, 13, 0), f: '#FFFFFF' }] }, bicho(K, 7.5, 27.4, 25, 'front'), { d, s: T.c, w: 0.8 });
-  return n.concat(caja(K.letra, K.corto, 6.5, K.d.art ? 29 : 28, 27, 7, 6.4, T.ink, 0.5, { lin: 1 }));
+  return n.concat(caja(K.letra, K.corto, 8.5, K.d.art ? 29 : 28, 23, 7, 6.4, T.ink, 0.5, { lin: 1 }));
 }
 function etUtil(K, i) {
   const T = K.t, w = 45, h = 18.6, d = rr(0, 0, w, h, 3), n = [{ d, f: i ? T.soft : '#FFFFFF' }, { clip: d, k: [{ d: rr(0, h - 2.6, w, 2.6, 0), f: T.c }] }, { d, s: T.c, w: 0.35 }, icono(K, i, 7.6, 8, 10.5, i ? 8 : -8)];
@@ -137,7 +145,7 @@ function horario(K) {
   n.push(S(q, T.mid, 0.3), { d, s: T.c, w: 0.8 }, ...caja('txt', 'Hora', x0, y0 + 1, hw, 9, 5.4, T.on, 0.5));
   dias.forEach((t, i) => n.push(...caja('txt', t, x0 + hw + cw * i, y0 + 1, cw, 9, 5.8, T.on, 0.5)));
   n.push(bicho(K, 215.6, y0 + 0.4, 40, 'front'));
-  return n.concat(pie(K, 'Horario', W, H));
+  return n;
 }
 const OSC = new Set(['#1F1A24', '#15142A', '#23273A', '#35200F']);
 function lineas(ns, k = 1) { // el mismo dibujo, vaciado para pintar
@@ -166,7 +174,17 @@ const NIVELES = {
   secundaria: { n: 'Secundaria', g: '1.º año', m: ['Lengua y Literatura', 'Matemática', 'Biología', 'Física', 'Química', 'Historia', 'Geografía', 'Inglés', 'Formación Ética', 'Educación Física'] }
 };
 
-// datos: { nombre, apellido, grado, escuela, letra, diseno, papel, materias } -> { sim, hojas }
+// Medidas en milímetros. z agranda o achica las etiquetas de cuaderno y de materia; la de N.º 3 es la de base (92 × 62).
+const CUADERNOS = [
+  { id: 'chico', n: 'Chico', de: 'Cuaderno común', t: 'cuaderno chico', med: '16 × 21 cm', w: 160, h: 210, z: 0.815 },
+  { id: 'n3', n: 'N.º 3', de: 'Carpeta N.º 3 o cuaderno ABC', t: 'carpeta o cuaderno N.º 3', med: '19 × 24 cm', w: 190, h: 240, z: 1 },
+  { id: 'a4', n: 'A4', de: 'Carpeta o cuaderno grande', t: 'carpeta o cuaderno A4', med: '21 × 29,7 cm', w: 210, h: 297, z: 1.25 }];
+const PLIEGOS = [
+  { id: 'a4', n: 'A4', t: 'A4', med: '21 × 29,7 cm', w: 210, h: 297 }, { id: 'carta', n: 'Carta', t: 'tamaño carta', med: '21,6 × 27,9 cm', w: 216, h: 279 },
+  { id: 'oficio', n: 'Oficio', t: 'tamaño oficio', med: '21,6 × 35,6 cm', w: 216, h: 356 }, { id: 'a3', n: 'A3', t: 'A3', med: '29,7 × 42 cm', w: 297, h: 420 }];
+const cm = (...v) => v.map(x => String(Math.round(x) / 10).replace('.', ',')).join(' × ') + ' cm';
+
+// datos: { nombre, apellido, grado, escuela, letra, diseno, papel, materias, cuaderno, hoja } -> { sim, hojas }
 function armarKit(e) {
   const d = DISENOS.find(x => x.id === e.diseno) || DISENOS[0], papel = PAPELES.find(x => x.id === (e.papel || d.papel)) || PAPELES[0];
   const K = { d, t: tema(papel), letra: e.letra, nombre: e.nombre, corto: e.nombre.trim(), completo: (e.nombre.trim() + ' ' + e.apellido.trim()).trim(), grado: e.grado.trim(), escuela: e.escuela.trim(), anio: '2027' };
@@ -174,18 +192,41 @@ function armarKit(e) {
   if (d.art) { sim.back = d.art.back; sim.front = d.art.front; sim.todo = d.art.back.concat(d.art.front); }
   sim.cua = etCuaderno(K); sim.lap = etLapiz(K); sim.red = etRedonda(K); sim.ut0 = etUtil(K, 0); sim.ut1 = etUtil(K, 1);
   ms.forEach((m, i) => { sim['m' + i] = etMateria(K, m); });
-  const A = (id, n, sub, k) => ({ id, n, sub, W: 210, H: 297, k });
-  const hojas = [
-    A('cuadernos', 'Etiquetas para cuadernos', '8 de 92 × 62 mm', grilla(2, 4, 92, 62, 4, 4, 11, 13, 'cua').concat(pie(K, 'Etiquetas para cuadernos'))),
-    A('materias', 'Etiquetas por materia', '12 de 92 × 40 mm', grilla(2, 6, 92, 40, 4, 4, 11, 13, i => 'm' + i % ms.length).concat(pie(K, 'Etiquetas por materia'))),
-    A('utiles', 'Etiquetas para útiles', '48 de 45 × 19 mm', grilla(4, 12, 45, 18.6, 3, 3.4, 10.5, 13, i => 'ut' + ((i % 4 + (i >> 2)) % 2)).concat(pie(K, 'Etiquetas para útiles'))),
-    A('lapices', 'Tiritas para lápices', '81 de 60 × 8 mm', grilla(3, 27, 60, 8.2, 4, 1.5, 11, 13, 'lap').concat(pie(K, 'Tiritas para lápices'))),
-    A('redondas', 'Redondas para botella y vianda', '24 de 40 mm', grilla(4, 6, 40, 40, 6, 4, 16, 13, 'red').concat(pie(K, 'Etiquetas redondas'))),
-    ...ms.map((m, i) => A('caratula-' + i, 'Carátula de ' + m, 'Hoja A4 entera', caratula(K, m))),
-    { id: 'horario', n: 'Horario de la semana', sub: 'A4 apaisada, para la heladera', W: 297, H: 210, k: horario(K) },
-    A('pintar', 'Hoja para pintar', 'Con su nombre en letras huecas', pintar(K))
-  ];
-  return { K, sim, hojas, etiquetas: 8 + 12 + 48 + 81 + 24 };
+  const cua = CUADERNOS.find(x => x.id === (e.cuaderno || 'n3')) || CUADERNOS[1], pli = PLIEGOS.find(x => x.id === e.hoja) || PLIEGOS[0];
+  const [W, H] = pli.id === 'a3' ? [210, 297] : [pli.w, pli.h], z = cua.z; // el A3 son dos A4 juntas
+  const A = (id, n, sub, k, w = W, h = H) => ({ id, n, sub, W: w, H: h, k });
+  const plancha = (id, n, w, h, z, min, cual, med, gx, gy) => { // tantas hojas como hagan falta para llegar al mínimo
+    const q = acomodar(W, H, w, h, z, gx, gy), v = Math.ceil(min / q.n);
+    return Array.from({ length: v }, (_, p) => A(v > 1 ? `${id}-${p}` : id, n, `${q.n} de ${med}`, q.pone(Array.from({ length: q.n }, (_, i) => cual(p * q.n + i))).concat(pie(K, n, W, H))));
+  };
+  const deCua = plancha('cuadernos', 'Etiquetas para cuadernos', 92, 62, z, 8, () => 'cua', cm(92 * z, 62 * z));
+  const deMat = plancha('materias', 'Etiquetas por materia', 92, 40, z, ms.length, i => 'm' + i % ms.length, cm(92 * z, 40 * z));
+  const deUti = plancha('utiles', 'Etiquetas para útiles', 45, 18.6, 1, 1, i => 'ut' + ((i % 4 + (i >> 2)) % 2), '4,5 × 1,9 cm', 3, 3.4);
+  const pegan = [...deCua, ...deMat, ...deUti, ...plancha('lapices', 'Tiritas para lápices', 60, 8.2, 1, 1, () => 'lap', '6 × 0,8 cm', 4, 1.5), ...plancha('redondas', 'Redondas para botella y vianda', 40, 40, 1, 1, () => 'red', '4 cm', 6, 4)];
+  let car;
+  if (cua.id === 'chico') { // dos por hoja acostada; se recortan por el borde del dibujo y entran en un 16 × 21
+    car = [];
+    for (let i = 0; i < ms.length; i += 2) car.push(A('caratula-' + i / 2, (ms[i + 1] ? 'Carátulas de ' : 'Carátula de ') + ms.slice(i, i + 2).join(' y '), 'Dos por hoja, para 16 × 21 cm', [...ms.slice(i, i + 2).map((m, j) => encajar(caratula(K, m), 210, 297, j * H / 2, 0, H / 2, W)), corte([H / 2, 5, H / 2, W - 5])], H, W));
+  } else if (cua.id === 'n3') { // línea de corte de 19 × 24 y margen a la izquierda para los agujeros
+    const x = (W - 190) / 2, y = (H - 254) / 2;
+    car = ms.map((m, i) => A('caratula-' + i, 'Carátula de ' + m, '19 × 24 cm, con línea de corte', [{ g: [0.8, 0, 0, 0.8, x + 16.8, y + 4.8], k: caratula(K, m) }, corte([x, y, x + 190, y], [x, y + 240, x + 190, y + 240], [x, y, x, y + 240], [x + 190, y, x + 190, y + 240]), ...pie(K, 'Carátula de ' + m, W, H)]));
+  } else car = ms.map((m, i) => A('caratula-' + i, 'Carátula de ' + m, 'Hoja entera', [encajar(caratula(K, m), 210, 297, 0, 0, W, H)]));
+  const hor = A('horario', 'Horario de la semana', 'Hoja apaisada, para la heladera', [encajar(horario(K), 297, 210, 0, 0, H, W), ...pie(K, 'Horario', H, W)], H, W);
+  const pin = A('pintar', 'Hoja para pintar', 'Con su nombre en letras huecas', [encajar(pintar(K), 210, 297, 0, 0, W, H)]);
+  let hojas = [...pegan, ...car, hor, pin];
+  if (pli.id === 'a3') {
+    if (pegan.length % 2) pegan.push(deUti[0]); // la media hoja que sobra se llena con más etiquetas para útiles
+    const comun = [...car, hor, pin].map(h => h.W > h.H === car[0].W > car[0].H ? h : { ...h, W: h.H, H: h.W, k: [{ g: [0, 1, -1, 0, h.H, 0], k: h.k }] });
+    hojas = [pegan, comun].flatMap(g => Array.from({ length: Math.ceil(g.length / 2) }, (_, i) => {
+      const [a, b] = [g[2 * i], g[2 * i + 1]], ac = a.W > a.H, ambas = !b || (a.id.startsWith('caratula') && b.id.startsWith('caratula'));
+      return { id: a.id.startsWith('caratula') && ambas ? a.id : a.id + '-a3', n: !b || a.n === b.n ? a.n : a.n + ' + ' + b.n[0].toLowerCase() + b.n.slice(1), sub: b ? 'Dos hojas A4 en una A3' : 'A3 con la otra mitad libre', W: ac ? 297 : 420, H: ac ? 420 : 297,
+        k: [{ k: a.k }, ...(b ? [{ g: [1, 0, 0, 1, ac ? 0 : 210, ac ? 210 : 0], k: b.k }] : []), corte(ac ? [4, 210, 293, 210] : [210, 4, 210, 293])] };
+    }));
+  }
+  const usos = {}, contar = ns => ns.forEach(q => q.use ? (usos[q.use] = (usos[q.use] || 0) + 1) : q.k && contar(q.k)); hojas.forEach(h => contar(h.k)); // se cuenta lo dibujado
+  const suma = t => Object.entries(usos).reduce((a, [u, v]) => a + (t(u) ? v : 0), 0);
+  const cuenta = { cuadernos: suma(u => u === 'cua'), materias: suma(u => /^m\d/.test(u)), utiles: suma(u => u.startsWith('ut')), lapices: suma(u => u === 'lap'), redondas: suma(u => u === 'red'), caratulas: ms.length };
+  return { K, sim, hojas, cua, pli, cuenta, etiquetas: cuenta.cuadernos + cuenta.materias + cuenta.utiles + cuenta.lapices + cuenta.redondas };
 }
 
 // ---------- pantalla ----------
@@ -206,6 +247,9 @@ function aSVG(kit, nodos, vb, attrs = '') {
 }
 const hojaSVG = (kit, h) => aSVG(kit, h.k, `0 0 ${h.W} ${h.H}`, 'aria-hidden="true"');
 
+// Selectores de medida: cada cuaderno y cada hoja van dibujados a la misma escala, con la etiqueta en su tamaño real relativo.
+const medidasCuaderno = v => CUADERNOS.map(c => { const w = c.w, h = c.h, a = 92 * c.z, b = 62 * c.z; return `<button type="button" class="medida" data-v="${c.id}" aria-pressed="${c.id === v}"><svg viewBox="-4 -4 218 305" aria-hidden="true"><g transform="translate(${(210 - w) / 2} ${297 - h})"><path d="${rr(0, 0, w, h, 9)}" fill="var(--c)"/><path d="${rr(0, 0, 20, h, 9)}" fill="var(--deep)"/><path d="${rr((w + 20 - a) / 2, h * 0.16, a, b, 6)}" fill="#fff"/><path d="M${(w + 20 - a) / 2 + 12},${h * 0.16 + b * 0.42}h${a * 0.62}M${(w + 20 - a) / 2 + 12},${h * 0.16 + b * 0.7}h${a * 0.36}" stroke="var(--c)" stroke-width="6" stroke-linecap="round"/></g></svg><span><b>${c.n}</b>${c.de}<small>${c.med}. Etiqueta de ${cm(a, b)}</small></span></button>`; }).join('');
+const medidasHoja = v => PLIEGOS.map(p => `<button type="button" class="medida" data-v="${p.id}" aria-pressed="${p.id === v}"><svg viewBox="-4 -4 305 428" aria-hidden="true"><g transform="translate(${(297 - p.w) / 2} ${420 - p.h})"><path d="${rr(0, 0, p.w, p.h, 5)}" fill="#fff" stroke="var(--c)" stroke-width="7"/>${p.id === 'a3' ? '<path d="M12,210h273" stroke="var(--c)" stroke-width="5" stroke-dasharray="14 12"/>' : ''}</g></svg><span><b>${p.n}</b><small>${p.med}</small></span></button>`).join('');
 // Útiles con las etiquetas puestas, para mostrar cómo quedan.
 function escena(kit) {
   const T = kit.K.t, n = [], osc = mix(T.c, '#140A28', 0.2), U = (id, x, y, z, r) => G(x, y, z, r, [{ use: id }]), sh = '#00000018';
