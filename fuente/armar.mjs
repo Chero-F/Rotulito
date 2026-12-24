@@ -16,7 +16,7 @@ cpSync(join(F, 'letras'), join(P, 'letras'), { recursive: true }); if (existsSyn
 const poner = (r, s) => { const a = join(P, r); mkdirSync(dirname(a), { recursive: true }); writeFileSync(a, s); };
 const ver = {}; // cada archivo lleva su huella en la dirección, así un cambio se ve enseguida
 const huella = s => createHash('sha256').update(s).digest('hex').slice(0, 8);
-for (const f of readdirSync(join(F, 'js'))) { let s = leer(join(F, 'js', f), 'utf8'); if (f === 'app.js') s = s.replace(/const PRECIO = '[^']*'/, `const PRECIO = '${D.PRECIO}', VENDE = ${JSON.stringify(D.VENTAS ? `${v.nombre}, CUIT ${v.cuit}, ${v.domicilio}. ${v.mail}` : '')}`); poner('js/' + f, s); ver[f] = huella(s); }
+for (const f of readdirSync(join(F, 'js'))) { let s = leer(join(F, 'js', f), 'utf8'); if (f === 'app.js') s = s.replace(/const PRECIO = '[^']*'/, `const PRECIO = '${D.PRECIO}', VENDE = ${D.VENTAS}`); poner('js/' + f, s); ver[f] = huella(s); }
 const css = leer(join(F, 'estilo.css'), 'utf8'); poner('estilo.css', css);
 const ARANA = leer(join(F, 'js/arana.js'), 'utf8').match(/const ARANA='([^']+)'/)[1];
 poner('arana.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="600" height="600" fill="none" stroke-linecap="round"><path d="${ARANA}" transform="translate(.7 .7)" stroke="#140A28" stroke-opacity=".17"/><path d="${ARANA}" stroke="#fff" stroke-opacity=".15" stroke-width=".8"/></svg>`);

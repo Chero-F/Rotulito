@@ -94,8 +94,15 @@ function pedir() {
     <div class="control">${aSVG(kit, kit.sim.cua, '0 0 92 62', 'role="img" aria-label="Etiqueta terminada"')}</div>
     <p>Así se imprime en todas las hojas. Mirá las tildes, el grado y la escuela.</p>
     <div class="fila"><button class="btn claro" type="button" data-cerrar>Corregir</button><button class="btn" type="button" id="aPagar">${abierta() ? 'Está bien, ir a pagar' : 'Está bien, seguir'}</button></div>
-    <p id="estado" role="status"></p><p class="chica">${abierta() ? `${PRECIO}, un solo pago con Mercado Pago. Al pagar aceptás los <a href="/terminos/">términos</a>.` : `Va a salir ${PRECIO}, en un solo pago. Todavía no estamos cobrando.`}</p>${VENDE ? `<details class="vende"><summary>Datos de quien vende</summary><p>${esc(VENDE)}</p></details>` : ''}`;
+    <p id="estado" role="status"></p><p class="chica">${abierta() ? `${PRECIO}, un solo pago con Mercado Pago. Al pagar aceptás los <a href="/terminos/">términos</a>.` : `Va a salir ${PRECIO}, en un solo pago. Todavía no estamos cobrando.`}</p>${VENDE ? `<details class="vende"><summary>Datos de quien vende</summary><p id="vendedor"></p></details>` : ''}`;
+  $('paso').querySelector('.vende')?.addEventListener('toggle', vendedor, { once: true });
   if (!$('pedido').open) $('pedido').showModal();
+}
+async function vendedor() { // se piden recién al tocar: así no quedan escritos en la página ni los encuentra un buscador
+  try {
+    const x = await fetch('/api/vendedor', { method: 'POST', body: '{}' }); if (!x.ok) throw 0;
+    $('vendedor').textContent = (await x.json()).texto;
+  } catch { $('vendedor').textContent = 'No se pudieron cargar. Pedilos a contacto@rotulito.com.ar.'; }
 }
 async function pagar() {
   if (!abierta()) return cerrado();
