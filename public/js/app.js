@@ -85,17 +85,20 @@ function boceto() {
 }
 // ---------- compra ----------
 const cerrarBtn = `<button class="cerrar" type="button" data-cerrar aria-label="Cerrar">${CRUZ}</button>`;
+// Con la venta cerrada no se habla de pagar ni se manda nada al servidor: solo se ofrece avisar.
+const abierta = () => !!VENDE || new URLSearchParams(location.search).has('prueba');
 function pedir() {
   if (!listo()) { $('nombre').focus({ preventScroll: true }); $('eti').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   clearTimeout(espera); hojas();
   $('paso').innerHTML = `${cerrarBtn}<h2 id="ptit">Revisá que esté bien escrito</h2>
     <div class="control">${aSVG(kit, kit.sim.cua, '0 0 92 62', 'role="img" aria-label="Etiqueta terminada"')}</div>
     <p>Así se imprime en todas las hojas. Mirá las tildes, el grado y la escuela.</p>
-    <div class="fila"><button class="btn claro" type="button" data-cerrar>Corregir</button><button class="btn" type="button" id="aPagar">Está bien, ir a pagar</button></div>
-    <p id="estado" role="status"></p><p class="chica">${PRECIO}, un solo pago con Mercado Pago. Al pagar aceptás los <a href="/terminos/">términos</a>.</p>${VENDE ? `<details class="vende"><summary>Datos de quien vende</summary><p>${esc(VENDE)}</p></details>` : ''}`;
+    <div class="fila"><button class="btn claro" type="button" data-cerrar>Corregir</button><button class="btn" type="button" id="aPagar">${abierta() ? 'Está bien, ir a pagar' : 'Está bien, seguir'}</button></div>
+    <p id="estado" role="status"></p><p class="chica">${abierta() ? `${PRECIO}, un solo pago con Mercado Pago. Al pagar aceptás los <a href="/terminos/">términos</a>.` : `Va a salir ${PRECIO}, en un solo pago. Todavía no estamos cobrando.`}</p>${VENDE ? `<details class="vende"><summary>Datos de quien vende</summary><p>${esc(VENDE)}</p></details>` : ''}`;
   if (!$('pedido').open) $('pedido').showModal();
 }
 async function pagar() {
+  if (!abierta()) return cerrado();
   const b = $('aPagar'), e = $('estado'); b.disabled = true; b.textContent = 'Abriendo Mercado Pago'; e.textContent = '';
   try {
     const { nombre, apellido, grado, escuela, letra, diseno, papel, materias } = st;
