@@ -28,7 +28,7 @@ const cabeza = '<header><a class="logo" href="/">Rotulito</a><nav aria-label="Pr
 const pie = `<footer class="band arana"><div class="in"><a class="logo" href="/">Rotulito</a><div class="cols">
   <div><a href="/">Armar un kit</a><a href="/kits-para-la-sala/">Kits para toda la sala</a><a href="/#pedidos">Pedir otro dibujo</a><a href="/contacto/">Contacto y reclamos</a></div>
   <div>${guias.map(g => `<a href="${g.ruta}">${g.h1}</a>`).join('')}</div>
-  <div><a class="arre" href="/arrepentimiento/">BOTÓN DE ARREPENTIMIENTO</a><a href="/terminos/">Contratos de adhesión - Ley N° 24.240 de Defensa del Consumidor</a><a href="/privacidad/">Privacidad</a>${v.dataFiscal || ''}</div>
+  <div><a class="arre" href="/arrepentimiento/">BOTÓN DE ARREPENTIMIENTO</a><a href="/terminos/">Contratos de adhesión - Ley N° 24.240 de Defensa del Consumidor</a><a href="/privacidad/">Privacidad</a><!--DATAFISCAL--></div>
 </div></div></footer>`;
 const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 const plano = h => h.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -59,8 +59,9 @@ ${scripts}
 `);
 }
 
+const pieLiso = pie.replace('<!--DATAFISCAL-->', '');
 // ---------- inicio ----------
-let ini = leer(join(F, 'inicio.html'), 'utf8').replace('<!--CABEZA-->', cabeza).replace('<!--PIE-->', pie).replace('<!--PEDIDO-->', formPedido('dibujo')).replaceAll('{{PRECIO}}', D.PRECIO)
+let ini = leer(join(F, 'inicio.html'), 'utf8').replace('<!--CABEZA-->', cabeza).replace('<!--PIE-->', pie.replace('<!--DATAFISCAL-->', D.VENTAS ? `<a class="fiscal" href="${v.dataFiscal}" target="_F960AFIPInfo" rel="noopener"><img src="https://www.afip.gob.ar/images/f960/DATAWEB.jpg" width="60" height="82" alt="Data Fiscal" loading="lazy"></a>` : '')).replace('<!--PEDIDO-->', formPedido('dibujo')).replaceAll('{{PRECIO}}', D.PRECIO)
   .replace('{{SIN_IMPUESTOS}}', (D.SIN_IMPUESTOS ? `<p class="chica">Precio sin impuestos nacionales: ${D.SIN_IMPUESTOS}</p>` : ''));
 const faq = [...ini.matchAll(/<summary>(.*?)<\/summary><p>(.*?)<\/p>/gs)].map(m => ({ '@type': 'Question', name: plano(m[1]), acceptedAnswer: { '@type': 'Answer', text: plano(m[2]) } }));
 pagina({ ruta: '/', lisa: 0, titulo: 'Etiquetas escolares con nombre para imprimir | Rotulito', desc: `Armá las etiquetas escolares con su nombre y bajalas en PDF: 173 etiquetas, carátulas y horario en A4. Elegís dibujo, color y letra, y las ves antes de pagar. ${D.PRECIO}.`, cuerpo: ini,
@@ -77,10 +78,10 @@ const cta = '<aside class="invita"><p>Escribí el nombre, elegí el dibujo y mir
 for (const p of PAGINAS) {
   const migas = p.oculta ? '' : `<p class="migas"><a href="/">Inicio</a> / ${p.guia ? 'Guías' : p.titulo}</p>`;
   const cuerpo = p.kit
-    ? `<div class="band arana titular"><div class="in">${cabeza}</div></div><main class="band"><div class="entrega" id="entrega" aria-live="polite"><h1>Buscando tu kit</h1><noscript><p>Esta página necesita JavaScript para armar el PDF.</p></noscript></div></main><div id="defs"></div>${pie}`
+    ? `<div class="band arana titular"><div class="in">${cabeza}</div></div><main class="band"><div class="entrega" id="entrega" aria-live="polite"><h1>Buscando tu kit</h1><noscript><p>Esta página necesita JavaScript para armar el PDF.</p></noscript></div></main><div id="defs"></div>${pieLiso}`
     : `<div class="band arana titular"><div class="in">${cabeza}${migas}<h1>${p.h1}</h1><p>${p.intro}</p></div></div>
 <main class="band texto"><div class="in"${p.pedido ? ' style="max-width:1180px"' : ''}>${p.pedido ? `<div class="salas"><div>${p.cuerpo}</div>${formPedido(p.pedido)}</div>` : p.cuerpo.replace(/<table class="stack">.*?<\/table>/gs, t => { const h = [...t.matchAll(/<th>(.*?)<\/th>/g)].map(m => m[1]); return t.replace(/<tr>(<td>.*?)<\/tr>/gs, f => { let i = 0; return f.replace(/<td>/g, () => `<td data-l="${h[i++]}">`); }); })}${p.guia ? cta : ''}</div></main>
-${pie}`;
+${pieLiso}`;
   const url = D.SITIO + p.ruta;
   pagina({ ...p, cuerpo, scripts: p.kit ? js('arana.js', 'fonts.js', 'art.js', 'kit.js', 'mi-kit.js') : p.pedido ? js('pedidos.js') : p.script ? js(p.script) : '',
     datos: p.guia ? ld({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Article', headline: p.h1, description: p.desc, datePublished: D.FECHA, dateModified: D.FECHA, inLanguage: 'es-AR', mainEntityOfPage: url, image: D.SITIO + '/img/portada.jpg', author: { '@type': 'Organization', name: 'Rotulito', url: D.SITIO + '/' }, publisher: { '@type': 'Organization', name: 'Rotulito', url: D.SITIO + '/' } }, { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Inicio', item: D.SITIO + '/' }, { '@type': 'ListItem', position: 2, name: p.h1, item: url }] }] }) : '' });
@@ -92,7 +93,7 @@ poner('_headers', `/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.afip.gob.ar; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 /mi-kit/*
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex
