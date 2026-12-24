@@ -1,0 +1,13 @@
+{
+  "name": "rotulito",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true, // dirección de prueba; se apaga al abrir
+  "preview_urls": false,
+  // Al abrir: "routes": [{ "pattern": "rotulito.com.ar", "custom_domain": true }]
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash", "run_worker_first": ["/api/*"] },
+  "rules": [{ "type": "Text", "globs": ["**/*.txt"] }],
+  // VENTAS "no": la página se ve entera, pero no cobra. El token de Mercado Pago (MP_TOKEN) se carga como secreto en Cloudflare, nunca acá.
+  "vars": { "VENTAS": "no", "PRECIO": "2900" },
+  "d1_databases": [{ "binding": "DB", "database_name": "rotulito", "database_id": "0214c7fe-e6e8-4c9b-9338-3ffed0968895", "migrations_dir": "migrations" }]
+}

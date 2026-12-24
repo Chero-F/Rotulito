@@ -1,0 +1,75 @@
+// Arma el PDF en el navegador. No es un archivo público: el Worker lo entrega solo cuando la compra está paga.
+// ---------- PDF ----------
+const num = n => { const s = n.toFixed(3); return s.includes('.') ? s.replace(/\.?0+$/, '') : s; };
+const _ops = new Map();
+function trazoPDF(d) { // pasa un camino SVG (comandos absolutos) a operadores de PDF
+  if (_ops.has(d)) return _ops.get(d);
+  const o = []; let x = 0, y = 0, sx = 0, sy = 0;
+  for (const [, c, args] of d.matchAll(/([MLHVCQAZ])([^MLHVCQAZ]*)/g)) {
+    const a = (args.match(/-?\d*\.?\d+(?:e-?\d+)?/g) || []).map(Number); let i = 0;
+    const n = { M: 2, L: 2, H: 1, V: 1, C: 6, Q: 4, A: 7, Z: 0 }[c];
+    if (!n) { o.push('h'); x = sx; y = sy; continue; }
+    for (; i + n <= a.length; i += n) {
+      const p = a.slice(i, i + n);
+      if (c === 'M' && i === 0) { [x, y] = p; sx = x; sy = y; o.push(num(x), num(y), 'm'); }
+      else if (c === 'M' || c === 'L') { [x, y] = p; o.push(num(x), num(y), 'l'); }
+      else if (c === 'H') { x = p[0]; o.push(num(x), num(y), 'l'); }
+      else if (c === 'V') { y = p[0]; o.push(num(x), num(y), 'l'); }
+      else if (c === 'C') { o.push(...p.map(num), 'c'); x = p[4]; y = p[5]; }
+      else if (c === 'Q') { const [a1, b1, x2, y2] = p; o.push(...[x + 2 / 3 * (a1 - x), y + 2 / 3 * (b1 - y), x2 + 2 / 3 * (a1 - x2), y2 + 2 / 3 * (b1 - y2), x2, y2].map(num), 'c'); x = x2; y = y2; }
+      else { // arco: solo círculos y elipses derechas
+        let [rx, ry, , big, sw, x2, y2] = p; const dx = (x - x2) / 2, dy = (y - y2) / 2; const l = (dx / rx) ** 2 + (dy / ry) ** 2; if (l > 1) { rx *= Math.sqrt(l); ry *= Math.sqrt(l); }
+        const q = Math.sqrt(Math.max(0, (rx * rx * ry * ry - rx * rx * dy * dy - ry * ry * dx * dx) / (rx * rx * dy * dy + ry * ry * dx * dx))) * (big === sw ? -1 : 1);
+        const cx1 = q * rx * dy / ry, cy1 = -q * ry * dx / rx, cx = cx1 + (x + x2) / 2, cy = cy1 + (y + y2) / 2;
+        const t1 = Math.atan2((dy - cy1) / ry, (dx - cx1) / rx); let dt = Math.atan2((-dy - cy1) / ry, (-dx - cx1) / rx) - t1;
+        if (sw && dt < 0) dt += 2 * Math.PI; if (!sw && dt > 0) dt -= 2 * Math.PI;
+        const m = Math.ceil(Math.abs(dt) / (Math.PI / 2) - 1e-6), s = dt / m, k = 4 / 3 * Math.tan(s / 4);
+        for (let j = 0; j < m; j++) { const u = t1 + j * s, w = u + s, cu = Math.cos(u), su = Math.sin(u), cw = Math.cos(w), sw2 = Math.sin(w); o.push(...[cx + rx * (cu - k * su), cy + ry * (su + k * cu), cx + rx * (cw + k * sw2), cy + ry * (sw2 - k * cw), cx + rx * cw, cy + ry * sw2].map(num), 'c'); }
+        x = x2; y = y2;
+      }
+    }
+  }
+  const r = o.join(' '); if (_ops.size > 6000) _ops.clear(); _ops.set(d, r); return r;
+}
+async function aPDF(kit, titulo) {
+  const enc = new TextEncoder(), objs = [null], add = b => objs.push(b) - 1;
+  const pack = async s => { const raw = enc.encode(s); if (typeof CompressionStream === 'undefined') return [raw, '']; const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()); return [z, '/Filter/FlateDecode']; };
+  const rgb = h => hex(full(h)).map(v => num(v / 255)).join(' '), formas = {};
+  const forma = async (id, cuerpo, res) => { const [b, f] = await pack(cuerpo); return add([`<</Type/XObject/Subtype/Form/BBox[-2000 -2000 4000 4000]/Resources<</XObject<<${res}>>>>${f}/Length ${b.length}>>stream\n`, b, '\nendstream']); };
+  async function nodos(ns, usa) {
+    let s = '';
+    for (const n of ns) {
+      if (n.use) s += `/${await simbolo(n.use, usa)} Do\n`;
+      else if (n.tile) {
+        const id = 'w' + n.hi.slice(1) + n.lo.slice(1);
+        if (!formas[id]) formas[id] = await forma(id, `q 1 J 1 0 0 1 .7 .7 cm ${rgb(n.lo)} RG 1 w ${trazoPDF(ARANA)} S Q q 1 J ${rgb(n.hi)} RG .8 w ${trazoPDF(ARANA)} S Q`, '');
+        usa.add(id); const p = 120 * n.z;
+        for (let y = n.y; y < n.y + n.h; y += p) for (let x = n.x; x < n.x + n.w; x += p) s += `q ${num(n.z)} 0 0 ${num(n.z)} ${num(x)} ${num(y)} cm 0 0 120 120 re W n /${id} Do Q\n`;
+      }
+      else if (n.clip) s += `q ${trazoPDF(n.clip)} W n\n${await nodos(n.k, usa)}Q\n`;
+      else if (n.k) { const c = await nodos(n.k, usa); s += n.g ? `q ${n.g.map(v => Math.abs(v) < 1e-7 ? 0 : +v.toFixed(6)).join(' ')} cm\n${c}Q\n` : c; }
+      else { const f = n.f && n.f !== 'none'; s += `${f ? rgb(n.f) + ' rg ' : ''}${n.s ? rgb(n.s) + ' RG ' + num(n.w) + ' w ' : ''}${trazoPDF(n.d)} ${f && n.s ? 'B' : f ? 'f' : 'S'}\n`; }
+    }
+    return s;
+  }
+  async function simbolo(id, usa) {
+    if (!formas['s' + id]) { const u = new Set(), c = await nodos(kit.sim[id], u); formas['s' + id] = await forma(id, c, [...u].map(q => `/${q} ${formas[q]} 0 R`).join('')); }
+    usa.add('s' + id); return 's' + id;
+  }
+  const cat = add(null), pgs = add(null), hojas = [];
+  for (const h of kit.hojas) {
+    const u = new Set(), k = 72 / 25.4, c = await nodos(h.k, u), [b, f] = await pack(`1 J 1 j ${num(k)} 0 0 ${num(-k)} 0 ${num(h.H * k)} cm\n${c}`);
+    const s = add([`<<${f}/Length ${b.length}>>stream\n`, b, '\nendstream']);
+    hojas.push(add([`<</Type/Page/Parent ${pgs} 0 R/MediaBox[0 0 ${num(h.W * k)} ${num(h.H * k)}]/Contents ${s} 0 R/Resources<</XObject<<${[...u].map(q => `/${q} ${formas[q]} 0 R`).join('')}>>>>>>`]));
+    await new Promise(r => setTimeout(r));
+  }
+  objs[cat] = [`<</Type/Catalog/Pages ${pgs} 0 R/ViewerPreferences<</PrintScaling/None/DisplayDocTitle true>>/Lang(es-AR)>>`];
+  objs[pgs] = [`<</Type/Pages/Count ${hojas.length}/Kids[${hojas.map(i => i + ' 0 R').join(' ')}]>>`];
+  const u16 = t => '<FEFF' + [...t].map(c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('') + '>';
+  const info = add([`<</Title${u16(titulo)}/Creator(Rotulito)>>`]);
+  const out = [], pos = []; let len = 0; const put = b => { b = typeof b === 'string' ? enc.encode(b) : b; out.push(b); len += b.length; };
+  put('%PDF-1.5\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  for (let i = 1; i < objs.length; i++) { pos[i] = len; put(i + ' 0 obj\n'); objs[i].forEach(put); put('\nendobj\n'); }
+  const x = len; put(`xref\n0 ${objs.length}\n0000000000 65535 f \n` + pos.slice(1).map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('') + `trailer<</Size ${objs.length}/Root ${cat} 0 R/Info ${info} 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(out, { type: 'application/pdf' });
+}

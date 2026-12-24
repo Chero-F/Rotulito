@@ -1,0 +1,1 @@
+{ "name": "rotulito", "private": true, "type": "module", "scripts": { "armar": "node fuente/armar.mjs", "probar": "wrangler dev", "deploy": "wrangler deploy" }, "devDependencies": { "wrangler": "^4.0.0" } }
