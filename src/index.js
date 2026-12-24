@@ -1,5 +1,6 @@
 // Compras, pedidos y arrepentimientos de Rotulito. El resto son archivos fijos de public/.
 import PDF from "./pdf.txt";
+import { VENDEDOR as V } from "../fuente/datos.mjs";
 
 const API = "https://api.mercadopago.com"; // MP_API solo existe en las pruebas
 const DISENOS = ["capibara", "dino", "espacio", "unicornio", "hornero", "ajolote", "gato", "auto", "liso"];
@@ -94,6 +95,12 @@ async function aviso(req, env) { // Mercado Pago avisa que un pago cambió; el a
   return r(200, { ok: true });
 }
 
+async function vendedor(req, env) { // la norma pide mostrarlos antes de contratar; solo con la venta abierta
+  await leer(req);
+  if (env.VENTAS !== "si") return r(404, { ok: false });
+  return r(200, { ok: true, texto: `${V.nombre}, CUIT ${V.cuit}, ${V.domicilio}. ${V.mail}` });
+}
+
 // ---------- pedidos y arrepentimiento ----------
 const contactoOk = (c) => /^\S+@\S+\.\S{2,}$/.test(c) || c.replace(/\D/g, "").length >= 8;
 async function pedir(req, env) {
@@ -128,6 +135,7 @@ export default {
     try {
       if (p === "/api/compra") return await comprar(req, env);
       if (p === "/api/mp") return await aviso(req, env);
+      if (p === "/api/vendedor") return await vendedor(req, env);
       if (p === "/api/pedido") return await pedir(req, env);
       if (p === "/api/arrepentimiento") return await arrepentirse(req, env);
       const m = p.match(/^\/api\/kit\/([a-z2-7]{26})(\/pdf\.js)?$/);
