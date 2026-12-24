@@ -8,6 +8,8 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash", "run_worker_first": ["/api/*"] },
   // VENTAS "no": la página se ve entera, pero no cobra. El token de Mercado Pago (MP_TOKEN) se carga como secreto en Cloudflare, nunca acá.
   // CODIGO_PRUEBA permite una compra real antes de abrir, entrando con /?prueba=CODIGO. Sacarlo al abrir la venta.
-  "vars": { "VENTAS": "no", "PRECIO": "2900", "CODIGO_PRUEBA": "NDG0TTnQb_14" },
+  "vars": { "VENTAS": "no", "PRECIO": "2900", "CODIGO_PRUEBA": "NDG0TTnQb_14", "AVISOS": "enchufateargentina@gmail.com" },
+  // Avisos de pedidos, compras y arrepentimientos. Solo puede escribirle a esa casilla.
+  "send_email": [{ "name": "CORREO", "destination_address": "enchufateargentina@gmail.com", "allowed_sender_addresses": ["avisos@rotulito.com.ar"] }],
   "d1_databases": [{ "binding": "DB", "database_name": "rotulito", "database_id": "0214c7fe-e6e8-4c9b-9338-3ffed0968895", "migrations_dir": "migrations" }]
 }

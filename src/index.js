@@ -28,6 +28,14 @@ async function mp(env, ruta, cuerpo) {
   return x.json();
 }
 
+// Aviso al correo del proyecto. Todo queda guardado en la base antes: si el correo falla, no se pierde nada ni se frena al cliente.
+function avisar(env, asunto, renglones, contacto) {
+  if (!env.CORREO) return;
+  const responder = /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(contacto || "") ? { replyTo: contacto } : {};
+  env.despues(env.CORREO.send({ from: { email: "avisos@rotulito.com.ar", name: "Rotulito" }, to: env.AVISOS, subject: asunto, text: renglones.filter(Boolean).join("\n"), ...responder })
+    .catch((e) => console.error("No salió el aviso:", e.code || "", e.message)));
+}
+
 // ---------- compra ----------
 async function comprar(req, env) {
   const d = await leer(req);
@@ -52,21 +60,24 @@ async function comprar(req, env) {
 }
 
 // La única fuente de verdad es Mercado Pago: se consulta el pago y se compara referencia, moneda y monto.
-async function confirmar(env, id) {
+async function confirmar(env, id, aca) {
   const c = await env.DB.prepare("SELECT * FROM compras WHERE id = ?").bind(id).first();
   if (!c) return null;
   const { results = [] } = await mp(env, `/v1/payments/search?external_reference=${id}&sort=date_created&criteria=desc`);
   const suyos = results.filter((p) => p.external_reference === id && p.currency_id === "ARS" && p.transaction_amount >= c.precio);
   const ok = suyos.find((p) => p.status === "approved"), dev = suyos.find((p) => p.status === "refunded" || p.status === "charged_back");
   const estado = ok ? "pagada" : dev ? "devuelta" : c.estado === "pagada" ? "pagada" : "pendiente", p = ok || dev;
+  // El aviso de Mercado Pago y la vuelta del cliente pueden llegar juntos: solo el que cambia el estado manda el correo.
+  const cambio = await env.DB.prepare("UPDATE compras SET estado = ? WHERE id = ? AND estado <> ?").bind(estado, id, estado).run();
   await env.DB.prepare("UPDATE compras SET estado = ?, pago_id = COALESCE(?, pago_id), mail = COALESCE(?, mail), pagada = CASE WHEN ? = 'pagada' THEN COALESCE(pagada, ?) ELSE pagada END, revisada = ? WHERE id = ?")
     .bind(estado, p ? String(p.id) : null, p?.payer?.email || null, estado, new Date().toISOString(), Date.now(), id).run();
+  if (cambio.meta.changes) avisar(env, estado === "pagada" ? `Se vendió un kit: $${p.transaction_amount}` : `Compra ${estado}`, [`Operación de Mercado Pago: ${p?.id ?? c.pago_id}`, `Kit: ${aca}/mi-kit/?k=${id}`]);
   return { ...c, estado };
 }
-async function kit(env, id, queremosPdf) {
+async function kit(env, id, queremosPdf, aca) {
   let c = await env.DB.prepare("SELECT * FROM compras WHERE id = ?").bind(id).first();
   if (!c) return r(404, { ok: false });
-  if (c.estado === "pendiente" && env.MP_TOKEN && Date.now() - c.revisada > 4000) c = await confirmar(env, id);
+  if (c.estado === "pendiente" && env.MP_TOKEN && Date.now() - c.revisada > 4000) c = await confirmar(env, id, aca);
   if (!queremosPdf) return r(200, { ok: true, estado: c.estado, datos: c.estado === "pagada" ? JSON.parse(c.datos) : null });
   if (c.estado !== "pagada") return r(402, { ok: false });
   await env.DB.prepare("UPDATE compras SET bajadas = bajadas + 1, primera_bajada = COALESCE(primera_bajada, ?) WHERE id = ?").bind(new Date().toISOString(), id).run();
@@ -78,7 +89,7 @@ async function aviso(req, env) { // Mercado Pago avisa que un pago cambió; el a
   const pago = String(b?.data?.id ?? q.get("data.id") ?? q.get("id") ?? ""), tema = b?.type || q.get("topic") || q.get("type");
   if (tema !== "payment" || !/^\d{1,20}$/.test(pago) || !env.MP_TOKEN) return r(200, { ok: true });
   const p = await mp(env, `/v1/payments/${pago}`).catch((e) => { if (/ 404 /.test(e.message)) return null; throw e; });
-  if (p && ID.test(p.external_reference || "")) await confirmar(env, p.external_reference);
+  if (p && ID.test(p.external_reference || "")) await confirmar(env, p.external_reference, new URL(req.url).origin);
   return r(200, { ok: true });
 }
 
@@ -91,6 +102,9 @@ async function pedir(req, env) {
   if (!tipo || !contactoOk(datos.contacto) || (tipo !== "aviso" && !datos.que)) return r(400, { ok: false });
   await cupo(env, "pedidos", "fecha");
   await env.DB.prepare("INSERT INTO pedidos (id, tipo, datos, fecha) VALUES (?, ?, ?, ?)").bind(nuevoId(), tipo, JSON.stringify(datos), new Date().toISOString()).run();
+  const nombres = datos.que.split("\n").filter((l) => l.trim()).length; // la lista de chicos no viaja por correo
+  avisar(env, { dibujo: "Pedido: otro dibujo", sala: `Pedido: toda la sala (${nombres})`, otro: "Pedido: cumpleaños u otra cosa", aviso: "Alguien quiere que le avisemos cuando abra" }[tipo],
+    [tipo === "sala" ? `${nombres} renglones en la lista de nombres.` : datos.que, datos.cuando && `Para cuándo: ${datos.cuando}`, `Contacto: ${datos.contacto}`], datos.contacto);
   return r(200, { ok: true });
 }
 async function arrepentirse(req, env) {
@@ -101,11 +115,13 @@ async function arrepentirse(req, env) {
   await cupo(env, "arrepentimientos", "fecha");
   const fecha = new Date().toISOString(), codigo = `R${fecha.slice(2, 10).replace(/-/g, "")}-${nuevoId(5).toUpperCase()}`;
   await env.DB.prepare("INSERT INTO arrepentimientos (codigo, datos, fecha) VALUES (?, ?, ?)").bind(codigo, JSON.stringify(datos), fecha).run();
+  avisar(env, `Arrepentimiento ${codigo}`, [`Nombre: ${datos.nombre}`, `Contacto: ${datos.contacto}`, datos.compra && `Compra: ${datos.compra}`, datos.motivo && `Motivo: ${datos.motivo}`, "Ya vio el código en pantalla. Falta contestarle y, si corresponde, devolverle el pago."], datos.contacto);
   return r(200, { ok: true, codigo });
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, entorno, ctx) {
+    const env = { ...entorno, despues: (x) => ctx.waitUntil(x) };
     const { pathname: p } = new URL(req.url);
     if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
     try {
@@ -114,7 +130,7 @@ export default {
       if (p === "/api/pedido") return await pedir(req, env);
       if (p === "/api/arrepentimiento") return await arrepentirse(req, env);
       const m = p.match(/^\/api\/kit\/([a-z2-7]{26})(\/pdf\.js)?$/);
-      if (m && req.method === "GET") return await kit(env, m[1], !!m[2]);
+      if (m && req.method === "GET") return await kit(env, m[1], !!m[2], new URL(req.url).origin);
       return r(404, { ok: false });
     } catch (e) {
       if (e instanceof Response) return e;
