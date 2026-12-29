@@ -138,6 +138,9 @@ async function avisar() {
 function iniciar() {
   let g; try { g = JSON.parse(localStorage.getItem('rotulito')); } catch { }
   if (g && LETRAS[g.letra] && NIVELES[g.nivel] && dis(g.diseno)) st = { ...st, ...g };
+  const q = new URLSearchParams(location.search), qd = q.get('dibujo'), qn = q.get('nivel'); // enlaces de las guías: /?dibujo=dino y /?nivel=jardin
+  if (DISENOS.some(d => d.id === qd)) st = { ...st, diseno: qd, papel: '' };
+  if (Object.hasOwn(NIVELES, qn)) st = { ...st, nivel: qn, materias: NIVELES[qn].m.slice() };
   $('defs').innerHTML = defArana();
   $('letras').innerHTML = Object.entries({ may: 'MAMÁ', imp: 'Mamá', cur: 'Mamá' }).map(([k, t]) => `<button type="button" class="${k}" data-v="${k}"><b>${t}</b><small>${LETRAS[k].n[0] + LETRAS[k].n.slice(1).toLowerCase()}</small></button>`).join('');
   $('papeles').insertAdjacentHTML('beforeend', PAPELES.map(p => `<button type="button" data-v="${p.id}" style="--b:${p.c}" aria-label="${p.n}" title="${p.n}"></button>`).join(''));
